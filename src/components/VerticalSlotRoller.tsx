@@ -37,6 +37,7 @@ export const VerticalSlotRoller = forwardRef<SlotRollerHandle, VerticalSlotRolle
     const [isRolling, setIsRolling] = useState(false);
     const [lockedWinnerId, setLockedWinnerId] = useState<number | null>(null);
     const [reelItems, setReelItems] = useState<Student[]>([]);
+    const lastVisibleSliceRef = useRef<Student[]>([]);
 
     useEffect(() => {
       tickEnabledRef.current = tickSoundEnabled;
@@ -52,14 +53,25 @@ export const VerticalSlotRoller = forwardRef<SlotRollerHandle, VerticalSlotRolle
       return items;
     }, [students]);
 
-    // Reset strip position when students list refreshes (and not actively rolling)
+    // Only populate initial preview reel before any winner is locked (or when list becomes empty)
     useEffect(() => {
       if (isRolling) return;
+      if (students.length === 0 && lockedWinnerId === null) {
+        setReelItems([]);
+        lastVisibleSliceRef.current = [];
+        if (stripRef.current) {
+          stripRef.current.style.transform = 'translate3d(0, 0px, 0)';
+        }
+        return;
+      }
+      if (lockedWinnerId !== null) return;
+
       setReelItems(idleReel);
+      lastVisibleSliceRef.current = idleReel;
       if (stripRef.current) {
         stripRef.current.style.transform = 'translate3d(0, 0px, 0)';
       }
-    }, [idleReel, isRolling]);
+    }, [idleReel, isRolling, lockedWinnerId, students.length]);
 
     useEffect(() => {
       return () => {
@@ -84,9 +96,14 @@ export const VerticalSlotRoller = forwardRef<SlotRollerHandle, VerticalSlotRolle
             const totalSteps = 44; // ~44 names scrolling past in 3.8s for crisp readability
             const newReel: Student[] = [];
 
-            // Keep first 5 items from current idle reel for seamless start
+            // Keep first 5 currently visible items so the next roll starts smoothly without jumping
+            const startSlice =
+              lastVisibleSliceRef.current.length === VISIBLE_ROWS
+                ? lastVisibleSliceRef.current
+                : Array.from({ length: VISIBLE_ROWS }, (_, i) => students[i % count]);
+
             for (let i = 0; i < VISIBLE_ROWS; i++) {
-              newReel.push(students[i % count]);
+              newReel.push(startSlice[i]);
             }
 
             // Fill middle items randomly (avoiding back-to-back duplicates when count > 1)
@@ -106,6 +123,12 @@ export const VerticalSlotRoller = forwardRef<SlotRollerHandle, VerticalSlotRolle
             for (let i = 1; i <= CENTER_ROW_OFFSET + 1; i++) {
               newReel.push(students[(winnerIndex + i) % count]);
             }
+
+            // Remember the final 5 visible rows (with winner dead center) for the next spin
+            lastVisibleSliceRef.current = newReel.slice(
+              targetIndex - CENTER_ROW_OFFSET,
+              targetIndex - CENTER_ROW_OFFSET + VISIBLE_ROWS
+            );
 
             setLockedWinnerId(null);
             setIsRolling(true);
@@ -188,7 +211,7 @@ export const VerticalSlotRoller = forwardRef<SlotRollerHandle, VerticalSlotRolle
 
           {/* Slot Drum Viewport */}
           <div className="p-5 sm:p-6 bg-[#f7f7f2]">
-            {students.length === 0 ? (
+            {students.length === 0 && lockedWinnerId === null ? (
               <div
                 className="w-full rounded-[18px] border-[3px] border-[#161616] flex items-center justify-center text-center px-6"
                 style={{ height: `${VIEWPORT_HEIGHT}px`, backgroundColor: lightColor }}
