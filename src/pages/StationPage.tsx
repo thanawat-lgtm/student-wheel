@@ -6,6 +6,8 @@ import {
   ChevronUp,
   History,
   Loader2,
+  Maximize2,
+  Minimize2,
   RotateCw,
   Trophy,
   Users,
@@ -41,6 +43,7 @@ export function StationPage() {
   const [isSpinning, setIsSpinning] = useState(false);
   const [realtimeOnline, setRealtimeOnline] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -51,6 +54,49 @@ export function StationPage() {
   useEffect(() => {
     setStation(fallbackStation);
   }, [fallbackStation]);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      setIsFullscreen(Boolean(document.fullscreenElement || doc.webkitFullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
+    };
+  }, []);
+
+  const toggleFullscreen = async () => {
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const root = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+
+    try {
+      if (!document.fullscreenElement && !doc.webkitFullscreenElement) {
+        if (root.requestFullscreen) {
+          await root.requestFullscreen();
+        } else if (root.webkitRequestFullscreen) {
+          await root.webkitRequestFullscreen();
+        } else {
+          showToast('เบราว์เซอร์นี้ไม่รองรับโหมดเต็มจอ (แนะนำให้กดเพิ่มลงหน้าจอโฮม)');
+        }
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (doc.webkitExitFullscreen) {
+          await doc.webkitExitFullscreen();
+        }
+      }
+    } catch {
+      showToast('ไม่สามารถสลับโหมดเต็มจอบนอุปกรณ์นี้ได้');
+    }
+  };
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -308,8 +354,23 @@ export function StationPage() {
               onClick={() => setSoundEnabled((v) => !v)}
               className="nb-btn nb-btn-surface p-2"
               title="เปิด/ปิด เสียงติ๊กวงล้อ"
+              aria-label="เปิด/ปิด เสียงติ๊กวงล้อ"
             >
               {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              className="nb-btn nb-btn-dark p-2"
+              title={isFullscreen ? 'ออกจากโหมดเต็มจอ' : 'โหมดเต็มจอ'}
+              aria-label={isFullscreen ? 'ออกจากโหมดเต็มจอ' : 'โหมดเต็มจอ'}
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-4 h-4" />
+              ) : (
+                <Maximize2 className="w-4 h-4" />
+              )}
             </button>
           </div>
         </div>
