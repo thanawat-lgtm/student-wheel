@@ -78,6 +78,7 @@ export function DisplayPage() {
 
   const seenAnnouncementIds = useRef<Set<number>>(new Set());
   const spinTimeoutsRef = useRef<Record<number, number>>({});
+  const pendingRoundRef = useRef<Record<number, Announcement>>({});
   const sfxEnabledRef = useRef(sfxEnabled);
   const waitForAllRef = useRef(waitForAllStations);
 
@@ -191,13 +192,18 @@ export function DisplayPage() {
   }, []);
 
   const triggerRevealNow = useCallback(() => {
-    setPendingRound((current) => {
-      const items = Object.values(current).sort((a, b) => a.station_id - b.station_id);
-      if (items.length === 0) return current;
-      setShowSummary(false);
-      setRoundWinners([]);
-      setQueue((prev) => [...prev, ...items]);
-      return {};
+    const current = pendingRoundRef.current;
+    const items = Object.values(current).sort((a, b) => a.station_id - b.station_id);
+    if (items.length === 0) return;
+
+    pendingRoundRef.current = {};
+    setPendingRound({});
+    setShowSummary(false);
+    setRoundWinners([]);
+    setQueue((prev) => {
+      const existingIds = new Set(prev.map((q) => q.id));
+      const uniqueNew = items.filter((item) => !existingIds.has(item.id));
+      return [...prev, ...uniqueNew];
     });
   }, []);
 
@@ -336,6 +342,7 @@ export function DisplayPage() {
         setSpinningStations((prev) => ({ ...prev, [sid]: false }));
       })
       .on('broadcast', { event: 'data_reset' }, () => {
+        pendingRoundRef.current = {};
         setPendingRound({});
         setQueue([]);
         setActiveWinner(null);
@@ -363,19 +370,19 @@ export function DisplayPage() {
           setSpinningStations((prev) => ({ ...prev, [newAnnouncement.station_id]: false }));
 
           if (waitForAllRef.current) {
-            setPendingRound((prev) => {
-              const existing = prev[newAnnouncement.station_id];
-              if (existing) {
-                setQueue((q) => [...q, existing]);
-              }
-              return {
-                ...prev,
-                [newAnnouncement.station_id]: newAnnouncement,
-              };
-            });
+            const nextPending = {
+              ...pendingRoundRef.current,
+              [newAnnouncement.station_id]: newAnnouncement,
+            };
+            pendingRoundRef.current = nextPending;
+            setPendingRound(nextPending);
           } else {
             setShowSummary(false);
-            setQueue((prev) => [...prev, newAnnouncement]);
+            setQueue((prev) =>
+              prev.some((q) => q.id === newAnnouncement.id)
+                ? prev
+                : [...prev, newAnnouncement]
+            );
           }
         }
       )
@@ -1009,7 +1016,10 @@ export function DisplayPage() {
               {/* Queue Cards Stack */}
               {isRevealing ? (
                 queue.length === 0 ? (
-                  <div className="bg-white rounded-[16px] border-2 border-[#161616] shadow-[4px_4px_0_#161616] p-5 text-center flex flex-col items-center gap-2.5 my-2">
+                  <div
+                    key="revealing-last"
+                    className="bg-white rounded-[16px] border-2 border-[#161616] shadow-[4px_4px_0_#161616] p-5 text-center flex flex-col items-center gap-2.5 my-2"
+                  >
                     <div className="w-11 h-11 rounded-[12px] bg-[#5b2eff] border-2 border-[#161616] text-white flex items-center justify-center">
                       <Sparkles className="w-5 h-5" />
                     </div>
@@ -1021,10 +1031,10 @@ export function DisplayPage() {
                     </p>
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-3">
+                  <div key="revealing-queue" className="flex flex-col gap-3">
                     {queue.map((item, idx) => (
                       <div
-                        key={item.id}
+                        key={`q-${item.id}`}
                         className={`rounded-[16px] border-2 border-[#161616] shadow-[4px_4px_0_#161616] px-4 py-3.5 flex items-center justify-between gap-2 ${
                           idx === 0 ? 'bg-white' : 'bg-white/85'
                         }`}
@@ -1052,7 +1062,7 @@ export function DisplayPage() {
                   </div>
                 )
               ) : (
-                <div className="flex flex-col gap-2.5">
+                <div key="idle-stations" className="flex flex-col gap-2.5">
                   {sidebarIdleStations.map((s) => {
                     const stat = stationStats[s.id];
                     const spinning = Boolean(spinningStations[s.id]);
