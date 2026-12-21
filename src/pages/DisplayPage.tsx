@@ -52,6 +52,8 @@ export function DisplayPage() {
 
   const [queue, setQueue] = useState<Announcement[]>([]);
   const [activeWinner, setActiveWinner] = useState<Announcement | null>(null);
+  const [roundWinners, setRoundWinners] = useState<Announcement[]>([]);
+  const [showSummary, setShowSummary] = useState(false);
 
   const seenAnnouncementIds = useRef<Set<number>>(new Set());
   const spinTimeoutsRef = useRef<Record<number, number>>({});
@@ -106,10 +108,13 @@ export function DisplayPage() {
 
   // Reveal next winner from queue one station at a time (20s each)
   useEffect(() => {
-    if (!activeWinner && queue.length > 0) {
+    if (!activeWinner && !showSummary && queue.length > 0) {
       const [next, ...rest] = queue;
       setActiveWinner(next);
       setQueue(rest);
+      setRoundWinners((prev) =>
+        prev.some((a) => a.id === next.id) ? prev : [...prev, next]
+      );
 
       // Reveal on the board card right when this station's turn starts
       setAnnouncements((prev) =>
@@ -120,16 +125,48 @@ export function DisplayPage() {
         setLockingStationId((curr) => (curr === next.station_id ? null : curr));
       }, 700);
     }
-  }, [activeWinner, queue]);
+  }, [activeWinner, showSummary, queue]);
 
-  const handleDismissWinner = useCallback(() => {
+  const handleNextWinner = useCallback(() => {
     setActiveWinner(null);
+    if (queue.length === 0) {
+      // Last station finished -> show Grand Summary of all winners in this round!
+      setShowSummary(true);
+    }
+  }, [queue.length]);
+
+  const handleJumpToSummary = useCallback(() => {
+    // Move all remaining queued items into revealed & roundWinners, then open Grand Summary
+    if (queue.length > 0) {
+      setRoundWinners((prev) => {
+        const existingIds = new Set(prev.map((a) => a.id));
+        const additions = queue.filter((q) => !existingIds.has(q.id));
+        return [...prev, ...additions];
+      });
+      setAnnouncements((prev) => {
+        const existingIds = new Set(prev.map((a) => a.id));
+        const additions = queue.filter((q) => !existingIds.has(q.id));
+        return [...additions.reverse(), ...prev];
+      });
+      setQueue([]);
+    }
+    setActiveWinner(null);
+    setShowSummary(true);
+  }, [queue]);
+
+  const handleCloseSummary = useCallback(() => {
+    setShowSummary(false);
+    setActiveWinner(null);
+    setQueue([]);
+    setRoundWinners([]);
   }, []);
 
   const triggerRevealNow = useCallback(() => {
     setPendingRound((current) => {
       const items = Object.values(current).sort((a, b) => a.station_id - b.station_id);
       if (items.length === 0) return current;
+      setShowSummary(false);
+      setRoundWinners([]);
       setQueue((prev) => [...prev, ...items]);
       return {};
     });
@@ -174,6 +211,8 @@ export function DisplayPage() {
         setPendingRound({});
         setQueue([]);
         setActiveWinner(null);
+        setRoundWinners([]);
+        setShowSummary(false);
         stopThaiSpeech();
         fetchInitialData();
       })
@@ -580,13 +619,17 @@ export function DisplayPage() {
         </div>
       </main>
 
-      {/* Winner Queue Modal (20s per station) */}
+      {/* Split-Screen Spotlight Showcase (20s per station) + Grand Summary */}
       <WinnerModal
         winner={activeWinner}
-        remainingQueueCount={queue.length}
+        upcomingQueue={queue}
+        roundWinners={roundWinners}
+        showSummary={showSummary}
         sfxEnabled={sfxEnabled}
         ttsEnabled={ttsEnabled}
-        onDismiss={handleDismissWinner}
+        onNext={handleNextWinner}
+        onJumpToSummary={handleJumpToSummary}
+        onCloseSummary={handleCloseSummary}
       />
     </div>
   );
