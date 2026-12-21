@@ -88,7 +88,7 @@ export const LuckyWheelCanvas = forwardRef<LuckyWheelHandle, LuckyWheelCanvasPro
         ctx.stroke();
 
         ctx.fillStyle = INK_COLOR;
-        ctx.font = '700 18px "Anuphan", "Kanit", sans-serif';
+        ctx.font = '700 18px "IBM Plex Sans Thai", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('ไม่มีรายชื่อนักเรียนคงเหลือ', cx, cy);
@@ -132,7 +132,7 @@ export const LuckyWheelCanvas = forwardRef<LuckyWheelHandle, LuckyWheelCanvasPro
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = `700 ${fontSize}px "Anuphan", "Kanit", sans-serif`;
+        ctx.font = `700 ${fontSize}px "IBM Plex Sans Thai", sans-serif`;
         ctx.fillText(truncateLabel(students[i].full_name, maxChars), outerRadius - 14, 0);
         ctx.restore();
       }
