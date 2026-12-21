@@ -60,6 +60,18 @@
     font-family: var(--font-family-display);
   }
 
+  /* Hide scrollbars globally while preserving scroll functionality */
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
   /* WCAG 2.2 AA High-Contrast Focus Indicator */
   :where(button, a, input, textarea, select, [tabindex]):focus-visible {
     outline: 3px solid var(--color-surface-raised);

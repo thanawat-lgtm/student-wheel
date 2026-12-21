@@ -5,7 +5,6 @@ import {
   ArrowRight,
   AudioLines,
   CheckCircle2,
-  ChevronLeft,
   ChevronRight,
   Clock,
   LayoutGrid,
@@ -18,7 +17,6 @@ import {
   Settings,
   Sparkles,
   Trophy,
-  Users,
   Volume2,
   VolumeX,
   Wifi,
@@ -44,6 +42,7 @@ import type {
   Student,
 } from '../types/database';
 import { SupabaseWarningBanner } from '../components/SupabaseWarningBanner';
+import { PixelParadeStage } from '../components/PixelParadeStage';
 
 const TOTAL_SECONDS = Math.ceil(WINNER_MODAL_DURATION_MS / 1000);
 
@@ -65,8 +64,8 @@ export function DisplayPage() {
   const [broadcastSamples, setBroadcastSamples] = useState<Record<number, string[]>>({});
   const [shuffleTick, setShuffleTick] = useState(0);
 
-  // Featured station index when browsing in idle mode (0 = อ.1-3 by default)
-  const [featuredIndex, setFeaturedIndex] = useState(0);
+  // Featured station index when revealing (0 = อ.1-3)
+  const [, setFeaturedIndex] = useState(0);
 
   // Batch-reveal round states
   const [pendingRound, setPendingRound] = useState<Record<number, Announcement>>({});
@@ -524,25 +523,14 @@ export function DisplayPage() {
     return pool[shuffleTick % pool.length];
   };
 
-  // Current main-stage station (either activeWinner's station during reveal, or featuredIndex in idle)
+  // Current main-stage station (activeWinner's station during reveal)
   const isRevealing = Boolean(activeWinner) && !showSummary;
   const mainStation = isRevealing
     ? stations.find((s) => s.id === activeWinner!.station_id) || stations[0]
-    : stations[featuredIndex] || stations[0];
-  const mainStat = stationStats[mainStation.id];
-  const mainIsSpinning = Boolean(spinningStations[mainStation.id]);
-  const mainIsPending = Boolean(pendingRound[mainStation.id]);
+    : stations[0];
 
-  // Right sidebar items:
-  // - During revealing: show upcoming queue first, then already announced stations
-  // - During idle: show the other 6 stations in order starting after featuredIndex
-  const sidebarIdleStations = useMemo(() => {
-    const ordered: Station[] = [];
-    for (let offset = 1; offset < stations.length; offset++) {
-      ordered.push(stations[(featuredIndex + offset) % stations.length]);
-    }
-    return ordered;
-  }, [stations, featuredIndex]);
+  // Right sidebar shows ALL 7 stations when idle / summary so อนุบาล 1 - 3 waits with the rest
+  const sidebarIdleStations = stations;
 
   // Summary items (either current round winners, or latest winner of each station if opened manually)
   const summaryList = useMemo(() => {
@@ -735,7 +723,7 @@ export function DisplayPage() {
                     ? 'สรุปรายชื่อผู้โชคดีทั้งหมด'
                     : isRevealing
                     ? 'กำลังประกาศผล'
-                    : 'สถานีหลักบนเวที'}
+                    : 'ขบวนกีฬาสีรอสุ่มรายชื่อ (7 สถานี)'}
                 </span>
 
                 {showSummary ? (
@@ -755,9 +743,9 @@ export function DisplayPage() {
                     </span>
                   </>
                 ) : (
-                  <span className="nb-pill bg-[#f7f7f2] text-[#161616] px-3.5 py-1 text-sm">
-                    <Users className="w-4 h-4 text-[#555555]" />
-                    เหลือ {mainStat?.remainingCount ?? 0} / {mainStat?.totalCount ?? 0} คน
+                  <span className="nb-pill bg-[#FEF08A] text-[#161616] px-3.5 py-1 text-sm">
+                    <Clock className="w-4 h-4" />
+                    สุ่มแล้ว {pendingCount} / {expectedStationsCount} สถานี
                   </span>
                 )}
               </div>
@@ -782,35 +770,19 @@ export function DisplayPage() {
                   <span>{queue.length > 0 ? 'สถานีถัดไป' : 'ดูสรุปรวมทั้งหมด'}</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setFeaturedIndex((i) => (i - 1 + stations.length) % stations.length)
-                    }
-                    className="nb-btn p-2 text-white"
-                    style={{ backgroundColor: mainStation.color_hex }}
-                    title="สถานีก่อนหน้า"
-                    aria-label="สถานีก่อนหน้า"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFeaturedIndex((i) => (i + 1) % stations.length)}
-                    className="nb-btn p-2 text-white"
-                    style={{ backgroundColor: mainStation.color_hex }}
-                    title="สถานีถัดไป"
-                    aria-label="สถานีถัดไป"
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </button>
-                </div>
-              )}
+              ) : pendingCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={triggerRevealNow}
+                  className="nb-btn nb-btn-primary px-4 py-2 text-sm"
+                >
+                  <Megaphone className="w-4 h-4" />
+                  <span>เริ่มประกาศผลเลย ({pendingCount})</span>
+                </button>
+              ) : null}
             </div>
 
-            {/* BIG HERO CARD: Summary List OR Active Station */}
+            {/* BIG HERO CARD: Summary List OR Revealing Station OR 8-bit Pixel Soccer Idle Stage */}
             {showSummary ? (
               <div
                 key="summary-card"
@@ -854,9 +826,9 @@ export function DisplayPage() {
                   )}
                 </div>
               </div>
-            ) : (
+            ) : isRevealing ? (
               <div
-                key={isRevealing ? `reveal-${activeWinner!.id}` : `idle-${mainStation.id}`}
+                key={`reveal-${activeWinner!.id}`}
                 className="animate-stage-slide-up flex-1 flex flex-col rounded-[22px] border-[3px] border-[#161616] shadow-[6px_6px_0_#161616] overflow-hidden bg-white"
               >
                 {/* Upper Colored Showcase Banner */}
@@ -864,26 +836,13 @@ export function DisplayPage() {
                   className="px-6 py-8 sm:py-11 flex flex-col items-center justify-center text-center border-b-[3px] border-[#161616]"
                   style={{ backgroundColor: mainStation.color_hex }}
                 >
-                  <div className="relative flex items-center justify-center mb-5">
-                    {isRevealing && (
-                      <>
-                        <span className="animate-ripple-1 absolute w-28 h-28 sm:w-32 sm:h-32 rounded-full border-[4px] border-white/75 pointer-events-none" />
-                        <span className="animate-ripple-2 absolute w-28 h-28 sm:w-32 sm:h-32 rounded-full border-[4px] border-[#161616]/50 pointer-events-none" />
-                      </>
-                    )}
-                    <div className="relative z-10 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-white border-[3px] border-[#161616] shadow-[5px_5px_0_#161616] flex items-center justify-center">
-                      {mainIsSpinning ? (
-                        <Loader2
-                          className="w-12 h-12 sm:w-14 sm:h-14 animate-spin"
-                          style={{ color: mainStation.color_hex }}
-                        />
-                      ) : (
-                        <Trophy
-                          className="w-12 h-12 sm:w-14 sm:h-14"
-                          style={{ color: mainStation.color_hex }}
-                          strokeWidth={2.2}
-                        />
-                      )}
+                  <div className="flex items-center justify-center mb-5">
+                    <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-white border-[3px] border-[#161616] shadow-[5px_5px_0_#161616] flex items-center justify-center">
+                      <Trophy
+                        className="w-12 h-12 sm:w-14 sm:h-14"
+                        style={{ color: mainStation.color_hex }}
+                        strokeWidth={2.2}
+                      />
                     </div>
                   </div>
 
@@ -894,107 +853,53 @@ export function DisplayPage() {
 
                 {/* Lower White Content Area */}
                 <div className="flex-1 px-6 sm:px-10 py-8 sm:py-10 flex flex-col items-center justify-center text-center bg-white">
-                  {isRevealing ? (
-                    <>
-                      <p className="text-lg sm:text-2xl font-bold text-[#555555] mb-3">
-                        ขอแสดงความยินดีกับผู้โชคดี
-                      </p>
-                      <h2 className="text-4xl sm:text-6xl xl:text-[78px] font-extrabold text-[#161616] tracking-tight leading-tight break-words max-w-full">
-                        {activeWinner!.student_name}
-                      </h2>
-                    </>
-                  ) : mainIsSpinning ? (
-                    <div className="w-full max-w-xl flex flex-col items-center gap-4">
-                      <span
-                        className="nb-pill bg-white px-4 py-1 text-sm"
-                        style={{ color: mainStation.color_hex }}
-                      >
-                        วงล้อกำลังหมุน...
-                      </span>
-                      <div
-                        key={shuffleTick}
-                        className="animate-slot-flicker w-full px-6 py-5 rounded-[18px] border-[3px] border-[#161616] shadow-[4px_4px_0_#161616] text-3xl sm:text-5xl font-extrabold text-[#161616] truncate"
-                        style={{ backgroundColor: mainStation.light_hex }}
-                      >
-                        {getShuffleName(mainStation.id)}
-                      </div>
-                    </div>
-                  ) : mainIsPending ? (
-                    <div className="flex flex-col items-center gap-4">
-                      <div className="w-16 h-16 rounded-[18px] bg-[#06c755] border-[3px] border-[#161616] shadow-[4px_4px_0_#161616] text-white flex items-center justify-center">
-                        <CheckCircle2 className="w-9 h-9" />
-                      </div>
-                      <h2 className="text-3xl sm:text-4xl font-extrabold text-[#161616]">
-                        สุ่มรายชื่อเสร็จแล้ว!
-                      </h2>
-                      <span className="nb-pill bg-[#FEF08A] text-[#161616] px-5 py-1.5 text-base">
-                        รอครบทุกสถานีเพื่อเริ่มประกาศผล ({pendingCount}/{expectedStationsCount})
-                      </span>
-                    </div>
-                  ) : mainStat?.recentWinners[0] ? (
-                    <>
-                      <p className="text-base sm:text-xl font-bold text-[#555555] mb-2">
-                        ผู้โชคดีล่าสุดของระดับชั้นนี้
-                      </p>
-                      <h2 className="text-4xl sm:text-5xl xl:text-6xl font-extrabold text-[#161616] leading-tight break-words max-w-full">
-                        {mainStat.recentWinners[0].student_name}
-                      </h2>
-                    </>
-                  ) : (
-                    <div className="flex flex-col items-center gap-3 text-[#555555]">
-                      <p className="text-2xl sm:text-3xl font-extrabold text-[#161616]">
-                        รอการหมุนสุ่มจากเครื่องลูก...
-                      </p>
-                      <p className="text-sm sm:text-base font-semibold">
-                        เมื่อเครื่องลูกทั้ง {expectedStationsCount} สถานีกดสุ่มครบ ระบบจะประกาศผลทีละชั้น ชั้นละ 20 วินาที
-                      </p>
-                    </div>
-                  )}
+                  <p className="text-lg sm:text-2xl font-bold text-[#555555] mb-3">
+                    ขอแสดงความยินดีกับผู้โชคดี
+                  </p>
+                  <h2 className="text-4xl sm:text-6xl xl:text-[78px] font-extrabold text-[#161616] tracking-tight leading-tight break-words max-w-full">
+                    {activeWinner!.student_name}
+                  </h2>
                 </div>
 
-                {/* 20s Progress Bar (active during reveal) */}
-                {isRevealing && (
-                  <div className="h-4 w-full bg-[#f7f7f2] border-t-2 border-[#161616] overflow-hidden">
-                    <div
-                      key={`bar-${activeWinner!.id}`}
-                      className="h-full w-full origin-left"
-                      style={{
-                        backgroundColor: mainStation.color_hex,
-                        animation: `progress-shrink ${WINNER_MODAL_DURATION_MS}ms linear forwards`,
-                      }}
-                    />
-                  </div>
-                )}
+                {/* 20s Progress Bar */}
+                <div className="h-4 w-full bg-[#f7f7f2] border-t-2 border-[#161616] overflow-hidden">
+                  <div
+                    key={`bar-${activeWinner!.id}`}
+                    className="h-full w-full origin-left"
+                    style={{
+                      backgroundColor: mainStation.color_hex,
+                      animation: `progress-shrink ${WINNER_MODAL_DURATION_MS}ms linear forwards`,
+                    }}
+                  />
+                </div>
               </div>
+            ) : (
+              <PixelParadeStage
+                expectedStationsCount={expectedStationsCount}
+                pendingCount={pendingCount}
+              />
             )}
 
             {/* Bottom Pagination Dots (7 stations) */}
             <div className="mt-5 flex items-center justify-center gap-2.5">
-              {stations.map((s, idx) => {
-                const isCurrent = !showSummary && s.id === mainStation.id;
+              {stations.map((s) => {
+                const isCurrent = isRevealing && s.id === mainStation.id;
                 const isDone = showSummary
                   ? summaryList.some((w) => w.station_id === s.id)
                   : isRevealing
                   ? roundWinners.some((w) => w.station_id === s.id && w.id !== activeWinner?.id)
                   : Boolean(pendingRound[s.id]);
                 return (
-                  <button
+                  <span
                     key={s.id}
-                    type="button"
-                    disabled={isRevealing}
-                    onClick={() => {
-                      setShowSummary(false);
-                      setFeaturedIndex(idx);
-                    }}
                     title={s.name}
-                    aria-label={s.name}
                     className={`h-3.5 rounded-full border-2 border-[#161616] transition-all duration-300 ${
                       isCurrent
                         ? 'w-10 bg-[#161616]'
                         : isDone
                         ? 'w-3.5 bg-[#06c755]'
-                        : 'w-3.5 bg-white hover:bg-[#f0f0ea]'
-                    } ${isRevealing ? 'cursor-default' : 'cursor-pointer'}`}
+                        : 'w-3.5 bg-white'
+                    }`}
                   />
                 );
               })}
@@ -1006,7 +911,7 @@ export function DisplayPage() {
             <div className="flex flex-col gap-3.5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-lg font-extrabold text-[#161616]">
-                  {isRevealing ? `คิวประกาศถัดไป (${queue.length})` : 'สถานีอื่นๆ'}
+                  {isRevealing ? `คิวประกาศถัดไป (${queue.length})` : 'สถานีทั้งหมด (7 ชั้น)'}
                 </h3>
                 <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-white border-2 border-[#161616]">
                   {isRevealing ? 'ชั้นละ 20 วิ' : `สุ่มแล้ว ${pendingCount}/${expectedStationsCount}`}
@@ -1062,22 +967,16 @@ export function DisplayPage() {
                   </div>
                 )
               ) : (
-                <div key="idle-stations" className="flex flex-col gap-2.5">
+                <div key="idle-stations" className="flex flex-col gap-2">
                   {sidebarIdleStations.map((s) => {
                     const stat = stationStats[s.id];
                     const spinning = Boolean(spinningStations[s.id]);
                     const pending = Boolean(pendingRound[s.id]);
-                    const idx = stations.findIndex((st) => st.id === s.id);
 
                     return (
-                      <button
+                      <div
                         key={s.id}
-                        type="button"
-                        onClick={() => {
-                          setShowSummary(false);
-                          setFeaturedIndex(idx);
-                        }}
-                        className="w-full text-left bg-white hover:bg-[#f7f7f2] rounded-[16px] border-2 border-[#161616] shadow-[4px_4px_0_#161616] px-3.5 py-3 flex items-center justify-between gap-2 transition-transform active:translate-y-0.5 cursor-pointer"
+                        className="w-full text-left bg-white rounded-[14px] border-2 border-[#161616] shadow-[3px_3px_0_#161616] px-3.5 py-2.5 flex items-center justify-between gap-2"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span
@@ -1126,7 +1025,7 @@ export function DisplayPage() {
                             </span>
                           )}
                         </div>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>

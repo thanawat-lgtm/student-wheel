@@ -348,10 +348,8 @@ export function WinnerModal({
               className="px-6 py-8 sm:py-10 flex flex-col items-center justify-center text-center border-b-[3px] border-[#161616] relative overflow-hidden"
               style={{ backgroundColor: winner.color_hex }}
             >
-              <div className="relative flex items-center justify-center mb-5">
-                <span className="animate-ripple-1 absolute w-28 h-28 sm:w-32 sm:h-32 rounded-full border-[4px] border-white/70 pointer-events-none" />
-                <span className="animate-ripple-2 absolute w-28 h-28 sm:w-32 sm:h-32 rounded-full border-[4px] border-[#161616]/50 pointer-events-none" />
-                <div className="relative z-10 w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white border-[3px] border-[#161616] shadow-[5px_5px_0_#161616] flex items-center justify-center">
+              <div className="flex items-center justify-center mb-5">
+                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white border-[3px] border-[#161616] shadow-[5px_5px_0_#161616] flex items-center justify-center">
                   <Trophy
                     className="w-14 h-14 sm:w-16 sm:h-16"
                     style={{ color: winner.color_hex }}
