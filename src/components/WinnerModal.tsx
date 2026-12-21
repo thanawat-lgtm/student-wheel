@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Trophy, SkipForward, X } from 'lucide-react';
 import type { Announcement } from '../types/database';
@@ -13,6 +13,8 @@ interface WinnerModalProps {
   onDismiss: () => void;
 }
 
+const TOTAL_SECONDS = Math.ceil(WINNER_MODAL_DURATION_MS / 1000);
+
 export function WinnerModal({
   winner,
   remainingQueueCount,
@@ -20,8 +22,12 @@ export function WinnerModal({
   ttsEnabled,
   onDismiss,
 }: WinnerModalProps) {
+  const [secondsLeft, setSecondsLeft] = useState(TOTAL_SECONDS);
+
   useEffect(() => {
     if (!winner) return;
+
+    setSecondsLeft(TOTAL_SECONDS);
 
     if (sfxEnabled) {
       playWinnerFanfare();
@@ -79,6 +85,11 @@ export function WinnerModal({
       });
     }, 450);
 
+    // Live 1-second countdown ticker
+    const countdownInterval = window.setInterval(() => {
+      setSecondsLeft((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+
     const dismissTimer = window.setTimeout(() => {
       onDismiss();
     }, WINNER_MODAL_DURATION_MS);
@@ -86,6 +97,7 @@ export function WinnerModal({
     return () => {
       if (speechTimer) window.clearTimeout(speechTimer);
       window.clearTimeout(secondBurstTimer);
+      window.clearInterval(countdownInterval);
       window.clearTimeout(dismissTimer);
     };
   }, [winner, sfxEnabled, ttsEnabled, onDismiss]);
@@ -106,53 +118,56 @@ export function WinnerModal({
     >
       <div
         key={winner.id}
-        className="animate-spring-bounce nb-card-modal relative w-full max-w-2xl overflow-hidden"
+        className="animate-spring-bounce nb-card-modal relative w-full max-w-3xl overflow-hidden"
       >
-        <div className="px-6 py-8 sm:px-10 sm:py-10 flex flex-col items-center text-center bg-white">
+        <div className="px-6 py-9 sm:px-12 sm:py-12 flex flex-col items-center text-center bg-white">
           {/* Trophy Icon with Expanding Ripple Waves */}
-          <div className="relative flex items-center justify-center mb-7">
+          <div className="relative flex items-center justify-center mb-8">
             <span
-              className="animate-ripple-1 absolute w-24 h-24 rounded-full border-[3px] pointer-events-none"
+              className="animate-ripple-1 absolute w-28 h-28 rounded-full border-[3px] pointer-events-none"
               style={{ borderColor: winner.color_hex }}
             />
             <span
-              className="animate-ripple-2 absolute w-24 h-24 rounded-full border-[3px] pointer-events-none"
+              className="animate-ripple-2 absolute w-28 h-28 rounded-full border-[3px] pointer-events-none"
               style={{ borderColor: '#161616' }}
             />
             <div
-              className="relative z-10 w-24 h-24 rounded-full border-[3px] border-[#161616] shadow-[4px_4px_0_#161616] flex items-center justify-center text-white"
+              className="relative z-10 w-28 h-28 rounded-full border-[3px] border-[#161616] shadow-[4px_4px_0_#161616] flex items-center justify-center text-white"
               style={{ backgroundColor: winner.color_hex }}
             >
-              <Trophy className="w-12 h-12" strokeWidth={2.2} />
+              <Trophy className="w-14 h-14" strokeWidth={2.2} />
             </div>
           </div>
 
           {/* Station Pill */}
           <div
-            className="nb-pill px-5 py-1.5 text-base sm:text-lg text-white mb-4"
+            className="nb-pill px-6 py-2 text-lg sm:text-xl text-white mb-4"
             style={{ backgroundColor: winner.color_hex }}
           >
             <span>{winner.station_name}</span>
           </div>
 
-          <p className="text-[#555555] text-base sm:text-lg font-bold mb-2">
+          <p className="text-[#555555] text-lg sm:text-xl font-bold mb-2">
             ขอแสดงความยินดีกับผู้โชคดี
           </p>
 
           {/* Huge Student Name */}
-          <h2 className="text-3xl sm:text-5xl md:text-6xl font-extrabold text-[#161616] tracking-tight leading-tight break-words max-w-full mb-8">
+          <h2 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-[#161616] tracking-tight leading-tight break-words max-w-full mb-9">
             {winner.student_name}
           </h2>
 
           {/* Action Bar */}
           <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-3 pt-5 border-t-2 border-[#161616]">
-            <div className="text-sm font-bold text-[#555555]">
-              {remainingQueueCount > 0 ? (
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-sm font-bold text-[#555555]">
+              <span className="nb-pill bg-[#f7f7f2] text-[#161616] px-3.5 py-1">
+                {remainingQueueCount > 0
+                  ? `สถานีถัดไปใน ${secondsLeft} วินาที`
+                  : `ปิดอัตโนมัติใน ${secondsLeft} วินาที`}
+              </span>
+              {remainingQueueCount > 0 && (
                 <span className="nb-pill bg-[#FEF08A] text-[#161616] px-3.5 py-1">
-                  มีคิวรอประกาศต่ออีก {remainingQueueCount} คน
+                  เหลืออีก {remainingQueueCount} สถานี
                 </span>
-              ) : (
-                <span>ปิดอัตโนมัติใน 4.5 วินาที</span>
               )}
             </div>
 
@@ -165,7 +180,7 @@ export function WinnerModal({
               {remainingQueueCount > 0 ? (
                 <>
                   <SkipForward className="w-4 h-4" />
-                  <span>ข้ามไปคิวถัดไป</span>
+                  <span>ข้ามไปสถานีถัดไป</span>
                 </>
               ) : (
                 <>
@@ -177,8 +192,8 @@ export function WinnerModal({
           </div>
         </div>
 
-        {/* 4.5s Countdown Progress Bar */}
-        <div className="h-3.5 w-full bg-[#f7f7f2] border-t-2 border-[#161616] overflow-hidden">
+        {/* 20s Countdown Progress Bar */}
+        <div className="h-4 w-full bg-[#f7f7f2] border-t-2 border-[#161616] overflow-hidden">
           <div
             key={`bar-${winner.id}`}
             className="h-full w-full origin-left"

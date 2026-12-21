@@ -60,5 +60,5 @@ export const DEFAULT_STATIONS: Station[] = [
 ];
 
 export const REALTIME_BROADCAST_CHANNEL = 'wheel-live-events';
-export const WINNER_MODAL_DURATION_MS = 4500;
+export const WINNER_MODAL_DURATION_MS = 20000;
 export const WHEEL_SPIN_DURATION_MS = 3800;

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AudioLines,
+  Clock,
   Maximize2,
+  Megaphone,
   Minimize2,
   Play,
   Radio,
@@ -37,6 +39,7 @@ export function DisplayPage() {
 
   const [sfxEnabled, setSfxEnabled] = useState(true);
   const [ttsEnabled, setTtsEnabled] = useState(true);
+  const [waitForAllStations, setWaitForAllStations] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [realtimeConnected, setRealtimeConnected] = useState(false);
 
@@ -44,16 +47,24 @@ export function DisplayPage() {
   const [broadcastSamples, setBroadcastSamples] = useState<Record<number, string[]>>({});
   const [lockingStationId, setLockingStationId] = useState<number | null>(null);
 
+  // Batch-reveal buffer: holds newly finished station results until all active stations finish
+  const [pendingRound, setPendingRound] = useState<Record<number, Announcement>>({});
+
   const [queue, setQueue] = useState<Announcement[]>([]);
   const [activeWinner, setActiveWinner] = useState<Announcement | null>(null);
 
   const seenAnnouncementIds = useRef<Set<number>>(new Set());
   const spinTimeoutsRef = useRef<Record<number, number>>({});
   const sfxEnabledRef = useRef(sfxEnabled);
+  const waitForAllRef = useRef(waitForAllStations);
 
   useEffect(() => {
     sfxEnabledRef.current = sfxEnabled;
   }, [sfxEnabled]);
+
+  useEffect(() => {
+    waitForAllRef.current = waitForAllStations;
+  }, [waitForAllStations]);
 
   const fetchInitialData = useCallback(async () => {
     if (!isSupabaseConfigured) return;
@@ -93,16 +104,35 @@ export function DisplayPage() {
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
   }, []);
 
+  // Reveal next winner from queue one station at a time (20s each)
   useEffect(() => {
     if (!activeWinner && queue.length > 0) {
       const [next, ...rest] = queue;
       setActiveWinner(next);
       setQueue(rest);
+
+      // Reveal on the board card right when this station's turn starts
+      setAnnouncements((prev) =>
+        prev.some((a) => a.id === next.id) ? prev : [next, ...prev]
+      );
+      setLockingStationId(next.station_id);
+      window.setTimeout(() => {
+        setLockingStationId((curr) => (curr === next.station_id ? null : curr));
+      }, 700);
     }
   }, [activeWinner, queue]);
 
   const handleDismissWinner = useCallback(() => {
     setActiveWinner(null);
+  }, []);
+
+  const triggerRevealNow = useCallback(() => {
+    setPendingRound((current) => {
+      const items = Object.values(current).sort((a, b) => a.station_id - b.station_id);
+      if (items.length === 0) return current;
+      setQueue((prev) => [...prev, ...items]);
+      return {};
+    });
   }, []);
 
   useEffect(() => {
@@ -141,6 +171,7 @@ export function DisplayPage() {
         setSpinningStations((prev) => ({ ...prev, [sid]: false }));
       })
       .on('broadcast', { event: 'data_reset' }, () => {
+        setPendingRound({});
         setQueue([]);
         setActiveWinner(null);
         stopThaiSpeech();
@@ -161,15 +192,25 @@ export function DisplayPage() {
             return;
           }
           seenAnnouncementIds.current.add(newAnnouncement.id);
-
           setSpinningStations((prev) => ({ ...prev, [newAnnouncement.station_id]: false }));
-          setLockingStationId(newAnnouncement.station_id);
-          window.setTimeout(() => {
-            setLockingStationId((curr) => (curr === newAnnouncement.station_id ? null : curr));
-          }, 700);
 
-          setAnnouncements((prev) => [newAnnouncement, ...prev]);
-          setQueue((prev) => [...prev, newAnnouncement]);
+          if (waitForAllRef.current) {
+            // Hold in pendingRound until all active stations have spun
+            setPendingRound((prev) => {
+              // If the same station spun a second time before reveal, keep the newest & push older
+              const existing = prev[newAnnouncement.station_id];
+              if (existing) {
+                setQueue((q) => [...q, existing]);
+              }
+              return {
+                ...prev,
+                [newAnnouncement.station_id]: newAnnouncement,
+              };
+            });
+          } else {
+            // Immediate announcement mode
+            setQueue((prev) => [...prev, newAnnouncement]);
+          }
         }
       )
       .on(
@@ -200,30 +241,6 @@ export function DisplayPage() {
       supabase.removeChannel(dbChannel);
     };
   }, [fetchInitialData]);
-
-  const handleStartDisplay = async () => {
-    await unlockAudio();
-    setIsUnlocked(true);
-  };
-
-  const toggleFullscreen = async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
-    } catch {
-      // Ignore fullscreen API rejections
-    }
-  };
-
-  const toggleTts = () => {
-    setTtsEnabled((prev) => {
-      if (prev) stopThaiSpeech();
-      return !prev;
-    });
-  };
 
   const stationStats = useMemo(() => {
     const map: Record<
@@ -264,6 +281,70 @@ export function DisplayPage() {
     return map;
   }, [stations, students, announcements]);
 
+  // Number of stations expected in this round (all stations that still have students or just spun)
+  const expectedStationsCount = useMemo(() => {
+    const activeCount = stations.filter(
+      (s) => (stationStats[s.id]?.remainingCount ?? 0) > 0 || Boolean(pendingRound[s.id])
+    ).length;
+    return activeCount > 0 ? activeCount : stations.length;
+  }, [stations, stationStats, pendingRound]);
+
+  const pendingCount = Object.keys(pendingRound).length;
+  const anySpinning = Object.values(spinningStations).some(Boolean);
+
+  // Auto-start announcing station-by-station (1 -> 7, 20s each) once all active stations finish spinning
+  useEffect(() => {
+    if (!waitForAllStations) return;
+    if (pendingCount === 0 || anySpinning) return;
+    if (pendingCount < expectedStationsCount) return;
+
+    const timer = window.setTimeout(() => {
+      triggerRevealNow();
+    }, 900);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    waitForAllStations,
+    pendingCount,
+    expectedStationsCount,
+    anySpinning,
+    triggerRevealNow,
+  ]);
+
+  const handleStartDisplay = async () => {
+    await unlockAudio();
+    setIsUnlocked(true);
+  };
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Ignore fullscreen API rejections
+    }
+  };
+
+  const toggleTts = () => {
+    setTtsEnabled((prev) => {
+      if (prev) stopThaiSpeech();
+      return !prev;
+    });
+  };
+
+  const toggleWaitMode = () => {
+    setWaitForAllStations((prev) => {
+      if (prev && pendingCount > 0) {
+        // Turning off wait mode flushes any waiting results into the queue
+        triggerRevealNow();
+      }
+      return !prev;
+    });
+  };
+
   const mostRecentStationId = announcements.length > 0 ? announcements[0].station_id : null;
   const topRowStations = stations.slice(0, 4);
   const bottomRowStations = stations.slice(4, 7);
@@ -273,7 +354,7 @@ export function DisplayPage() {
     <div className="min-h-screen nb-bg-canvas flex flex-col">
       <SupabaseWarningBanner />
 
-      {/* Audio Unlock Overlay (Neo-Brutalist Modal) */}
+      {/* Audio Unlock Overlay */}
       {!isUnlocked && (
         <div className="fixed inset-0 z-50 bg-[#161616]/75 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="nb-card-modal w-full max-w-lg overflow-hidden">
@@ -318,7 +399,7 @@ export function DisplayPage() {
 
       {/* Top Header Bar */}
       <header className="bg-white border-b-2 border-[#161616] sticky top-0 z-30">
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           {/* Left: Title & Live Status */}
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-[14px] bg-[#5b2eff] border-2 border-[#161616] shadow-[3px_3px_0_#161616] text-white flex items-center justify-center shrink-0">
@@ -346,23 +427,47 @@ export function DisplayPage() {
             </div>
           </div>
 
-          {/* Right: Queue Badge + Audio Toggles + Fullscreen + Admin */}
+          {/* Right: Batch Reveal Status + Manual Trigger + Audio Toggles + Fullscreen + Admin */}
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* Queue Status Badge */}
-            <div
-              className={`nb-pill px-3.5 py-2 text-sm ${
-                totalQueuedCount > 0
+            {/* Wait-for-all Mode Toggle */}
+            <button
+              type="button"
+              onClick={toggleWaitMode}
+              className={`nb-btn px-3.5 py-2 text-sm ${
+                waitForAllStations
                   ? 'bg-[#FEF08A] text-[#161616]'
-                  : 'bg-[#f7f7f2] text-[#161616]'
+                  : 'nb-btn-surface text-[#555555]'
               }`}
+              title="รอให้เครื่องลูกทุกสถานีกดสุ่มครบก่อน แล้วค่อยประกาศทีละสถานี (สถานีละ 20 วินาที)"
             >
-              <span
-                className={`w-2.5 h-2.5 rounded-full border border-[#161616] ${
-                  totalQueuedCount > 0 ? 'bg-[#E11D48] animate-ping' : 'bg-[#06c755]'
-                }`}
-              />
-              <span>รอประกาศ {queue.length} คิว</span>
-            </div>
+              <Clock className="w-4 h-4" />
+              <span>
+                {waitForAllStations
+                  ? `รอครบทุกสถานี (${pendingCount}/${expectedStationsCount})`
+                  : `รอประกาศ ${queue.length} คิว`}
+              </span>
+            </button>
+
+            {/* Manual Reveal Now Button (shown when some stations are waiting) */}
+            {waitForAllStations && pendingCount > 0 && (
+              <button
+                type="button"
+                onClick={triggerRevealNow}
+                className="nb-btn nb-btn-primary px-3.5 py-2 text-sm"
+                title="เริ่มประกาศผลสถานีที่สุ่มเสร็จแล้วทันที"
+              >
+                <Megaphone className="w-4 h-4" />
+                <span>ประกาศผลเลย ({pendingCount})</span>
+              </button>
+            )}
+
+            {/* Queue indicator when announcing */}
+            {totalQueuedCount > 0 && (
+              <div className="nb-pill px-3.5 py-2 text-sm bg-[#FEF08A] text-[#161616]">
+                <span className="w-2.5 h-2.5 rounded-full border border-[#161616] bg-[#E11D48] animate-ping" />
+                <span>กำลังประกาศ • เหลือ {queue.length} คิว</span>
+              </div>
+            )}
 
             {/* SFX Toggle */}
             <button
@@ -420,10 +525,10 @@ export function DisplayPage() {
         </div>
       </header>
 
-      {/* Main 7-Station Board: Top 4 Cards + Bottom 3 Centered Cards */}
-      <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-7 flex flex-col justify-center gap-6">
+      {/* Main 7-Station Board: Larger Cards (Top 4 + Bottom 3 Centered) */}
+      <main className="flex-1 max-w-[1800px] w-full mx-auto px-5 sm:px-8 py-6 flex flex-col justify-center gap-7">
         {/* Top Row: 4 Stations */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 xl:gap-7">
           {topRowStations.map((station) => {
             const stat = stationStats[station.id];
             const pool = broadcastSamples[station.id]?.length
@@ -439,6 +544,7 @@ export function DisplayPage() {
                 remainingCount={stat?.remainingCount ?? 0}
                 totalCount={stat?.totalCount ?? 0}
                 isSpinning={Boolean(spinningStations[station.id])}
+                isPendingReveal={Boolean(pendingRound[station.id])}
                 isMostRecent={mostRecentStationId === station.id}
                 isLockingIn={lockingStationId === station.id}
                 shufflePool={pool}
@@ -448,7 +554,7 @@ export function DisplayPage() {
         </div>
 
         {/* Bottom Row: 3 Stations Centered */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:w-3/4 lg:mx-auto">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 xl:gap-7 lg:w-[76%] lg:mx-auto">
           {bottomRowStations.map((station) => {
             const stat = stationStats[station.id];
             const pool = broadcastSamples[station.id]?.length
@@ -464,6 +570,7 @@ export function DisplayPage() {
                 remainingCount={stat?.remainingCount ?? 0}
                 totalCount={stat?.totalCount ?? 0}
                 isSpinning={Boolean(spinningStations[station.id])}
+                isPendingReveal={Boolean(pendingRound[station.id])}
                 isMostRecent={mostRecentStationId === station.id}
                 isLockingIn={lockingStationId === station.id}
                 shufflePool={pool}
@@ -473,7 +580,7 @@ export function DisplayPage() {
         </div>
       </main>
 
-      {/* Winner Queue Modal */}
+      {/* Winner Queue Modal (20s per station) */}
       <WinnerModal
         winner={activeWinner}
         remainingQueueCount={queue.length}
