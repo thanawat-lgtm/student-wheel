@@ -24,7 +24,7 @@ import {
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { unlockAudio } from '../lib/audio';
 import type { Station, Student } from '../types/database';
-import { LuckyWheelCanvas, type LuckyWheelHandle } from '../components/LuckyWheelCanvas';
+import { VerticalSlotRoller, type SlotRollerHandle } from '../components/VerticalSlotRoller';
 import { SupabaseWarningBanner } from '../components/SupabaseWarningBanner';
 
 export function StationPage() {
@@ -47,7 +47,7 @@ export function StationPage() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const wheelRef = useRef<LuckyWheelHandle | null>(null);
+  const rollerRef = useRef<SlotRollerHandle | null>(null);
   const broadcastChannelRef = useRef<RealtimeChannel | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -192,7 +192,7 @@ export function StationPage() {
   );
 
   const handleSpin = async () => {
-    if (isSpinning || unpickedStudents.length === 0 || !wheelRef.current) return;
+    if (isSpinning || unpickedStudents.length === 0 || !rollerRef.current) return;
 
     await unlockAudio();
     setIsSpinning(true);
@@ -214,7 +214,7 @@ export function StationPage() {
         .catch(() => {});
     }
 
-    await wheelRef.current.spinToWinner(winnerIndex);
+    await rollerRef.current.spinToWinner(winnerIndex);
 
     const pickedAt = new Date().toISOString();
 
@@ -376,8 +376,8 @@ export function StationPage() {
         </div>
       </header>
 
-      {/* Main Wheel Area */}
-      <main className="flex-1 max-w-2xl w-full mx-auto px-4 py-7 flex flex-col items-center justify-center gap-7">
+      {/* Main Slot Area */}
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-7 flex flex-col items-center justify-center gap-7">
         {loading ? (
           <div className="flex flex-col items-center gap-3 py-20 text-[#555555]">
             <Loader2 className="w-8 h-8 animate-spin" style={{ color: station.color_hex }} />
@@ -385,22 +385,22 @@ export function StationPage() {
           </div>
         ) : (
           <>
-            <LuckyWheelCanvas
-              ref={wheelRef}
+            <VerticalSlotRoller
+              ref={rollerRef}
               students={unpickedStudents}
+              stationName={station.name}
               primaryColor={station.color_hex}
-              altColor={station.slice_alt_hex}
               lightColor={station.light_hex}
               tickSoundEnabled={soundEnabled}
             />
 
             {/* Spin Action Button */}
-            <div className="w-full max-w-sm">
+            <div className="w-full max-w-3xl">
               <button
                 type="button"
                 onClick={handleSpin}
                 disabled={isSpinning || unpickedStudents.length === 0}
-                className={`nb-btn w-full py-4 px-6 text-xl rounded-[18px] ${
+                className={`nb-btn w-full py-5 px-8 text-2xl sm:text-3xl rounded-[20px] ${
                   isSpinning || unpickedStudents.length === 0
                     ? 'bg-[#e5e5df] text-[#555555]'
                     : 'text-white'
@@ -410,21 +410,21 @@ export function StationPage() {
                     ? undefined
                     : {
                         backgroundColor: station.color_hex,
-                        boxShadow: '5px 5px 0px 0px #161616',
+                        boxShadow: '6px 6px 0px 0px #161616',
                       }
                 }
               >
                 {isSpinning ? (
                   <>
-                    <Loader2 className="w-6 h-6 animate-spin" />
+                    <Loader2 className="w-7 h-7 animate-spin" />
                     <span>กำลังสุ่ม...</span>
                   </>
                 ) : unpickedStudents.length === 0 ? (
                   <span>สุ่มครบทุกคนแล้ว</span>
                 ) : (
                   <>
-                    <RotateCw className="w-6 h-6" />
-                    <span>หมุนวงล้อ</span>
+                    <RotateCw className="w-7 h-7" />
+                    <span>กดสุ่มรายชื่อ</span>
                   </>
                 )}
               </button>
