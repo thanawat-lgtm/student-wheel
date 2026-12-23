@@ -30,6 +30,7 @@ import {
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   playSpinStartSound,
+  playTickSound,
   playWinnerFanfare,
   speakThaiWinner,
   stopThaiSpeech,
@@ -74,12 +75,19 @@ export function DisplayPage() {
   const [roundWinners, setRoundWinners] = useState<Announcement[]>([]);
   const [showSummary, setShowSummary] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(TOTAL_SECONDS);
+  const [isDrumrolling, setIsDrumrolling] = useState(false);
+  const [drumrollName, setDrumrollName] = useState('');
 
   const seenAnnouncementIds = useRef<Set<number>>(new Set());
   const spinTimeoutsRef = useRef<Record<number, number>>({});
   const pendingRoundRef = useRef<Record<number, Announcement>>({});
+  const studentsRef = useRef<Student[]>([]);
   const sfxEnabledRef = useRef(sfxEnabled);
   const waitForAllRef = useRef(waitForAllStations);
+
+  useEffect(() => {
+    studentsRef.current = students;
+  }, [students]);
 
   useEffect(() => {
     sfxEnabledRef.current = sfxEnabled;
@@ -206,9 +214,74 @@ export function DisplayPage() {
     });
   }, []);
 
-  // 20-second spotlight timer + Confetti + Fanfare + Thai TTS for activeWinner
+  // Phase A: 2.8-second Drumroll Name Shuffle before revealing activeWinner
   useEffect(() => {
-    if (!activeWinner || showSummary) return;
+    if (!activeWinner || showSummary) {
+      setIsDrumrolling(false);
+      return;
+    }
+
+    const stationPool = studentsRef.current
+      .filter((s) => s.station_id === activeWinner.station_id)
+      .map((s) => s.full_name);
+
+    const decoyPool = stationPool.filter((n) => n !== activeWinner.student_name);
+    const pool =
+      decoyPool.length > 0
+        ? decoyPool
+        : stationPool.length > 0
+        ? stationPool
+        : [activeWinner.student_name];
+
+    setIsDrumrolling(true);
+    setSecondsLeft(TOTAL_SECONDS);
+
+    // 26 steps: starts fast (50ms) and smoothly slows down to 280ms (~2.8s total)
+    const stepDelays = [
+      50, 50, 55, 55, 60, 60, 65, 70, 75, 80,
+      85, 95, 105, 115, 125, 140, 155, 175, 195, 220, 250, 280,
+    ];
+
+    let stepIdx = 0;
+    let lastPicked = '';
+    let timerId: number | undefined;
+    let cancelled = false;
+
+    const runNextTick = () => {
+      if (cancelled) return;
+
+      if (stepIdx >= stepDelays.length) {
+        setIsDrumrolling(false);
+        return;
+      }
+
+      let pick = pool[Math.floor(Math.random() * pool.length)];
+      if (pool.length > 1 && pick === lastPicked) {
+        pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+      }
+      lastPicked = pick;
+      setDrumrollName(pick);
+
+      if (sfxEnabledRef.current) {
+        playTickSound(0.14);
+      }
+
+      const delay = stepDelays[stepIdx];
+      stepIdx += 1;
+      timerId = window.setTimeout(runNextTick, delay);
+    };
+
+    runNextTick();
+
+    return () => {
+      cancelled = true;
+      if (timerId !== undefined) window.clearTimeout(timerId);
+    };
+  }, [activeWinner, showSummary]);
+
+  // Phase B: 20-second spotlight timer + Confetti + Fanfare + Thai TTS (starts right after drumroll)
+  useEffect(() => {
+    if (!activeWinner || showSummary || isDrumrolling) return;
 
     setSecondsLeft(TOTAL_SECONDS);
 
@@ -286,7 +359,7 @@ export function DisplayPage() {
       window.clearInterval(countdownInterval);
       window.clearTimeout(nextTimer);
     };
-  }, [activeWinner, showSummary, sfxEnabled, ttsEnabled, handleNextWinner]);
+  }, [activeWinner, showSummary, isDrumrolling, sfxEnabled, ttsEnabled, handleNextWinner]);
 
   // Grand Summary celebration confetti
   useEffect(() => {
@@ -580,7 +653,7 @@ export function DisplayPage() {
                   to="/admin"
                   className="hover:text-[#5b2eff] underline underline-offset-4"
                 >
-                  ไปหน้าจัดการระบบ (Admin)
+                  ไปหน้าจัดการระบบ
                 </Link>
                 <span>•</span>
                 <Link
@@ -698,11 +771,11 @@ export function DisplayPage() {
 
             <Link
               to="/admin"
-              className="nb-btn nb-btn-surface px-3.5 py-2 text-sm"
+              className="nb-btn nb-btn-surface p-2"
               title="หน้าจัดการระบบ"
+              aria-label="หน้าจัดการระบบ"
             >
               <Settings className="w-4 h-4" />
-              <span className="hidden lg:inline">Admin</span>
             </Link>
           </div>
         </div>
@@ -737,7 +810,9 @@ export function DisplayPage() {
                     </span>
                     <span className="nb-pill bg-[#FEF08A] text-[#161616] px-3 py-0.5 sm:py-1 text-xs sm:text-sm">
                       <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                      {queue.length > 0
+                      {isDrumrolling
+                        ? 'กำลังลุ้นรายชื่อ...'
+                        : queue.length > 0
                         ? `สถานีถัดไปใน ${secondsLeft} วิ`
                         : `สรุปรวมใน ${secondsLeft} วิ`}
                     </span>
@@ -851,26 +926,53 @@ export function DisplayPage() {
                   </div>
                 </div>
 
-                {/* Lower White Content Area (Fluid Typography for Phone -> 4K TV) */}
+                {/* Lower White Content Area (Drumroll Shuffle -> Winner Reveal) */}
                 <div className="flex-1 px-4 sm:px-8 lg:px-10 py-6 sm:py-8 xl:py-10 flex flex-col items-center justify-center text-center bg-white">
-                  <p className="text-[clamp(0.95rem,1.7vw,1.5rem)] font-bold text-[#555555] mb-2 sm:mb-3">
-                    ขอแสดงความยินดีกับผู้โชคดี
-                  </p>
-                  <h2 className="text-[clamp(1.85rem,4.6vw,4.75rem)] font-extrabold text-[#161616] tracking-tight leading-[1.15] break-words max-w-full">
-                    {activeWinner!.student_name}
-                  </h2>
+                  {isDrumrolling ? (
+                    <div className="w-full max-w-3xl flex flex-col items-center gap-4">
+                      <span
+                        className="nb-pill bg-[#FEF08A] text-[#161616] px-4 py-1 text-sm sm:text-base"
+                      >
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>กำลังลุ้นผู้โชคดี...</span>
+                      </span>
+                      <div
+                        key={drumrollName}
+                        className="animate-slot-flicker w-full px-5 sm:px-8 py-4 sm:py-6 rounded-[18px] border-[3px] border-[#161616] shadow-[5px_5px_0_#161616] text-[clamp(1.6rem,4vw,3.6rem)] font-extrabold text-[#161616] truncate"
+                        style={{ backgroundColor: mainStation.light_hex }}
+                      >
+                        {drumrollName || 'กำลังสุ่มรายชื่อ...'}
+                      </div>
+                    </div>
+                  ) : (
+                    <div key={`winner-${activeWinner!.id}`} className="animate-spring-bounce w-full flex flex-col items-center">
+                      <p className="text-[clamp(0.95rem,1.7vw,1.5rem)] font-bold text-[#555555] mb-2 sm:mb-3">
+                        ขอแสดงความยินดีกับผู้โชคดี
+                      </p>
+                      <h2 className="text-[clamp(1.85rem,4.6vw,4.75rem)] font-extrabold text-[#161616] tracking-tight leading-[1.15] break-words max-w-full">
+                        {activeWinner!.student_name}
+                      </h2>
+                    </div>
+                  )}
                 </div>
 
-                {/* 20s Progress Bar */}
+                {/* 20s Progress Bar (starts shrinking right after drumroll reveals the winner) */}
                 <div className="h-3.5 sm:h-4 w-full bg-[#f7f7f2] border-t-2 border-[#161616] overflow-hidden">
-                  <div
-                    key={`bar-${activeWinner!.id}`}
-                    className="h-full w-full origin-left"
-                    style={{
-                      backgroundColor: mainStation.color_hex,
-                      animation: `progress-shrink ${WINNER_MODAL_DURATION_MS}ms linear forwards`,
-                    }}
-                  />
+                  {isDrumrolling ? (
+                    <div
+                      className="h-full w-full opacity-40"
+                      style={{ backgroundColor: mainStation.color_hex }}
+                    />
+                  ) : (
+                    <div
+                      key={`bar-${activeWinner!.id}`}
+                      className="h-full w-full origin-left"
+                      style={{
+                        backgroundColor: mainStation.color_hex,
+                        animation: `progress-shrink ${WINNER_MODAL_DURATION_MS}ms linear forwards`,
+                      }}
+                    />
+                  )}
                 </div>
               </div>
             ) : (
