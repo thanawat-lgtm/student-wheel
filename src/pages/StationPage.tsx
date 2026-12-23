@@ -291,28 +291,28 @@ export function StationPage() {
   }
 
   return (
-    <div className="min-h-screen nb-bg-canvas flex flex-col">
+    <div className="min-h-[100dvh] nb-bg-canvas flex flex-col">
       <SupabaseWarningBanner />
 
-      {/* Top Station Bar */}
+      {/* Top Station Bar (Responsive for Mobile, Tablet & Desktop) */}
       <header className="bg-white border-b-2 border-[#161616] sticky top-0 z-30">
         <div
-          className="h-2 w-full border-b-2 border-[#161616]"
+          className="h-1.5 sm:h-2 w-full border-b-2 border-[#161616]"
           style={{ backgroundColor: station.color_hex }}
         />
-        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div className="max-w-4xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
           {/* Station Name + Color Dot */}
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <span
-              className="w-4 h-4 rounded-full border-2 border-[#161616] shrink-0"
+              className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border-2 border-[#161616] shrink-0"
               style={{ backgroundColor: station.color_hex }}
             />
-            <div className="min-w-0 flex items-center gap-2">
-              <h1 className="text-base sm:text-lg font-extrabold text-[#161616] truncate">
+            <div className="min-w-0 flex items-center gap-1.5 sm:gap-2">
+              <h1 className="text-sm sm:text-lg font-extrabold text-[#161616] truncate">
                 {station.name}
               </h1>
               <span
-                className="shrink-0 px-2 py-0.5 rounded-[8px] border-2 border-[#161616] shadow-[2px_2px_0_#161616] text-xs font-extrabold text-white"
+                className="shrink-0 px-2 py-0.5 rounded-[8px] border-2 border-[#161616] shadow-[2px_2px_0_#161616] text-[11px] sm:text-xs font-extrabold text-white"
                 style={{ backgroundColor: station.color_hex }}
               >
                 สถานี {station.id}
@@ -320,30 +320,32 @@ export function StationPage() {
             </div>
           </div>
 
-          {/* Right: Counter + Online Pill + Sound Toggle */}
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="nb-pill bg-white px-2.5 py-1 text-xs sm:text-sm text-[#161616]">
-              <Users className="w-3.5 h-3.5 text-[#555555]" />
+          {/* Right: Counter + Online Pill + Sound + Fullscreen */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
+            <div className="nb-pill bg-white px-2 sm:px-2.5 py-1 text-[11px] sm:text-sm text-[#161616]">
+              <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#555555]" />
               <span>
-                เหลือ {unpickedStudents.length} / {allStudents.length} คน
+                {unpickedStudents.length}/{allStudents.length}
+                <span className="hidden sm:inline"> คน</span>
               </span>
             </div>
 
             <div
-              className={`nb-pill px-2.5 py-1 text-xs ${
+              className={`nb-pill px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs ${
                 realtimeOnline
                   ? 'bg-[#06c755] text-white'
                   : 'bg-[#f0f0ea] text-[#555555]'
               }`}
+              title={realtimeOnline ? 'เชื่อมต่อออนไลน์แล้ว' : 'ออฟไลน์'}
             >
               {realtimeOnline ? (
                 <>
-                  <Wifi className="w-3.5 h-3.5" />
+                  <Wifi className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                   <span className="hidden sm:inline">ออนไลน์</span>
                 </>
               ) : (
                 <>
-                  <WifiOff className="w-3.5 h-3.5" />
+                  <WifiOff className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                   <span className="hidden sm:inline">ออฟไลน์</span>
                 </>
               )}
@@ -352,24 +354,28 @@ export function StationPage() {
             <button
               type="button"
               onClick={() => setSoundEnabled((v) => !v)}
-              className="nb-btn nb-btn-surface p-2"
-              title="เปิด/ปิด เสียงติ๊กวงล้อ"
-              aria-label="เปิด/ปิด เสียงติ๊กวงล้อ"
+              className="nb-btn nb-btn-surface p-1.5 sm:p-2"
+              title="เปิด/ปิด เสียงติ๊ก"
+              aria-label="เปิด/ปิด เสียงติ๊ก"
             >
-              {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              {soundEnabled ? (
+                <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              ) : (
+                <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              )}
             </button>
 
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="nb-btn nb-btn-dark p-2"
+              className="nb-btn nb-btn-dark p-1.5 sm:p-2"
               title={isFullscreen ? 'ออกจากโหมดเต็มจอ' : 'โหมดเต็มจอ'}
               aria-label={isFullscreen ? 'ออกจากโหมดเต็มจอ' : 'โหมดเต็มจอ'}
             >
               {isFullscreen ? (
-                <Minimize2 className="w-4 h-4" />
+                <Minimize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               ) : (
-                <Maximize2 className="w-4 h-4" />
+                <Maximize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               )}
             </button>
           </div>
@@ -377,9 +383,9 @@ export function StationPage() {
       </header>
 
       {/* Main Slot Area */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-7 flex flex-col items-center justify-center gap-7">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-7 flex flex-col items-center justify-center gap-4 sm:gap-7">
         {loading ? (
-          <div className="flex flex-col items-center gap-3 py-20 text-[#555555]">
+          <div className="flex flex-col items-center gap-3 py-16 text-[#555555]">
             <Loader2 className="w-8 h-8 animate-spin" style={{ color: station.color_hex }} />
             <p className="text-sm font-bold">กำลังโหลดรายชื่อนักเรียน...</p>
           </div>
@@ -400,7 +406,7 @@ export function StationPage() {
                 type="button"
                 onClick={handleSpin}
                 disabled={isSpinning || unpickedStudents.length === 0}
-                className={`nb-btn w-full py-5 px-8 text-2xl sm:text-3xl rounded-[20px] ${
+                className={`nb-btn w-full py-3.5 sm:py-5 px-6 sm:px-8 text-xl sm:text-2xl md:text-3xl rounded-[16px] sm:rounded-[20px] ${
                   isSpinning || unpickedStudents.length === 0
                     ? 'bg-[#e5e5df] text-[#555555]'
                     : 'text-white'
@@ -410,20 +416,20 @@ export function StationPage() {
                     ? undefined
                     : {
                         backgroundColor: station.color_hex,
-                        boxShadow: '6px 6px 0px 0px #161616',
+                        boxShadow: '5px 5px 0px 0px #161616',
                       }
                 }
               >
                 {isSpinning ? (
                   <>
-                    <Loader2 className="w-7 h-7 animate-spin" />
+                    <Loader2 className="w-6 h-6 sm:w-7 sm:h-7 animate-spin" />
                     <span>กำลังสุ่ม...</span>
                   </>
                 ) : unpickedStudents.length === 0 ? (
                   <span>สุ่มครบทุกคนแล้ว</span>
                 ) : (
                   <>
-                    <RotateCw className="w-7 h-7" />
+                    <RotateCw className="w-6 h-6 sm:w-7 sm:h-7" />
                     <span>กดสุ่มรายชื่อ</span>
                   </>
                 )}
@@ -435,17 +441,17 @@ export function StationPage() {
 
       {/* Neo-Brutalist Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md">
-          <div className="bg-[#161616] text-white px-4 py-3.5 rounded-[16px] border-2 border-[#06c755] shadow-[4px_4px_0_#06c755] flex items-center gap-3">
+        <div className="fixed top-16 sm:top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md">
+          <div className="bg-[#161616] text-white px-4 py-3 rounded-[14px] sm:rounded-[16px] border-2 border-[#06c755] shadow-[4px_4px_0_#06c755] flex items-center gap-3">
             <CheckCircle2 className="w-5 h-5 text-[#06c755] shrink-0" />
-            <p className="text-sm sm:text-base font-bold leading-snug">{toastMessage}</p>
+            <p className="text-xs sm:text-base font-bold leading-snug">{toastMessage}</p>
           </div>
         </div>
       )}
 
       {/* Collapsible Winner History Drawer */}
       <section className="bg-white border-t-2 border-[#161616] sticky bottom-0 z-20">
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-4xl mx-auto">
           <button
             type="button"
             onClick={() => setHistoryOpen((prev) => !prev)}
