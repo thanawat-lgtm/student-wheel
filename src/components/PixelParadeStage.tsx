@@ -403,24 +403,24 @@ export function PixelParadeStage({
   }, []);
 
   return (
-    <div className="animate-stage-slide-up flex-1 flex flex-col rounded-[22px] border-[3px] border-[#161616] shadow-[6px_6px_0_#161616] overflow-hidden bg-white">
+    <div className="animate-stage-slide-up flex-1 flex flex-col rounded-[18px] sm:rounded-[22px] border-[3px] border-[#161616] shadow-[5px_5px_0_#161616] sm:shadow-[6px_6px_0_#161616] overflow-hidden bg-white">
       {/* Full-bleed Pixel Sports Day Parade & Cheerleaders Canvas */}
-      <div className="relative flex-1 bg-[#60A5FA] border-b-[3px] border-[#161616] flex items-center justify-center overflow-hidden">
+      <div className="relative flex-1 min-h-[210px] sm:min-h-[280px] bg-[#60A5FA] border-b-[3px] border-[#161616] flex items-center justify-center overflow-hidden">
         {/* Crisp Vector Title Banner Overlay ("หูกวางเกมส์") */}
-        <div className="absolute top-3.5 sm:top-5 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
-          <div className="inline-flex items-center gap-3 px-6 sm:px-8 py-2 sm:py-2.5 rounded-full bg-[#161616] border-[3px] border-white shadow-[4px_4px_0_#161616]">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#E11D48]" />
-              <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C]" />
-              <span className="w-2.5 h-2.5 rounded-full bg-[#FACC15]" />
+        <div className="absolute top-2.5 sm:top-4 xl:top-5 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
+          <div className="inline-flex items-center gap-2 sm:gap-3 px-4 sm:px-7 py-1.5 sm:py-2 rounded-full bg-[#161616] border-[2.5px] sm:border-[3px] border-white shadow-[3px_3px_0_#161616] sm:shadow-[4px_4px_0_#161616]">
+            <span className="flex items-center gap-1 sm:gap-1.5">
+              <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#E11D48]" />
+              <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#EA580C]" />
+              <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#FACC15]" />
             </span>
-            <span className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#FEF08A] tracking-wide whitespace-nowrap">
+            <span className="text-[clamp(1rem,2.4vw,1.9rem)] font-extrabold text-[#FEF08A] tracking-wide whitespace-nowrap">
               หูกวางเกมส์
             </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#06c755]" />
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0284C7]" />
-              <span className="w-2.5 h-2.5 rounded-full bg-[#7C3AED]" />
+            <span className="flex items-center gap-1 sm:gap-1.5">
+              <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#06c755]" />
+              <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#0284C7]" />
+              <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#7C3AED]" />
             </span>
           </div>
         </div>
@@ -436,11 +436,11 @@ export function PixelParadeStage({
       </div>
 
       {/* Crisp Status Footer Bar */}
-      <div className="px-6 py-4 sm:py-5 bg-white flex flex-col items-center justify-center gap-1 text-center">
-        <p className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#161616]">
+      <div className="px-4 sm:px-6 py-3.5 sm:py-4 xl:py-5 bg-white flex flex-col items-center justify-center gap-1 text-center">
+        <p className="text-[clamp(1rem,2.1vw,1.8rem)] font-extrabold text-[#161616]">
           รอการสุ่มรายชื่อจากเครื่องลูก... ({pendingCount}/{expectedStationsCount} สถานี)
         </p>
-        <p className="text-sm sm:text-base font-semibold text-[#555555]">
+        <p className="text-xs sm:text-sm xl:text-base font-semibold text-[#555555]">
           เมื่อเครื่องลูกทั้ง {expectedStationsCount} สถานีกดสุ่มครบ ระบบจะประกาศผลทีละชั้น ชั้นละ 20 วินาที
         </p>
       </div>

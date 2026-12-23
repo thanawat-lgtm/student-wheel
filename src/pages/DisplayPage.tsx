@@ -549,7 +549,7 @@ export function DisplayPage() {
   const currentRevealStep = roundWinners.length;
 
   return (
-    <div className="min-h-screen nb-bg-canvas flex flex-col">
+    <div className="min-h-[100dvh] nb-bg-canvas flex flex-col">
       <SupabaseWarningBanner />
 
       {/* Audio Unlock Overlay */}
@@ -597,17 +597,17 @@ export function DisplayPage() {
 
       {/* Top Header Bar */}
       <header className="bg-white border-b-2 border-[#161616] sticky top-0 z-30">
-        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-[1800px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
           {/* Left: Title & Live Status */}
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-[14px] bg-[#5b2eff] border-2 border-[#161616] shadow-[3px_3px_0_#161616] text-white flex items-center justify-center shrink-0">
-              <Radio className="w-5 h-5" />
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-[12px] sm:rounded-[14px] bg-[#5b2eff] border-2 border-[#161616] shadow-[3px_3px_0_#161616] text-white flex items-center justify-center shrink-0">
+              <Radio className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <h1 className="text-lg sm:text-xl font-extrabold text-[#161616] leading-tight">
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-xl font-extrabold text-[#161616] leading-tight truncate">
                 บอร์ดประกาศผลสุ่มรายชื่อนักเรียน
               </h1>
-              <div className="flex items-center gap-2 text-xs font-bold mt-0.5">
+              <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold mt-0.5">
                 {realtimeConnected ? (
                   <span className="inline-flex items-center gap-1 text-[#06c755]">
                     <Wifi className="w-3.5 h-3.5" />
@@ -711,14 +711,14 @@ export function DisplayPage() {
       {/* ====================================================================
           MAIN CONTENT: SPLIT-SCREEN SPOTLIGHT SHOWCASE (Left Big Stage + Right Lime Sidebar)
       ==================================================================== */}
-      <main className="flex-1 max-w-[1800px] w-full mx-auto px-4 sm:px-6 py-5 flex">
-        <div className="w-full flex-1 bg-white rounded-[24px] border-[3px] border-[#161616] shadow-[7px_7px_0_#161616] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100vh-118px)]">
+      <main className="flex-1 max-w-[1800px] w-full mx-auto px-2.5 sm:px-5 lg:px-6 py-3 sm:py-4 lg:py-5 flex">
+        <div className="w-full flex-1 bg-white rounded-[18px] sm:rounded-[24px] border-[3px] border-[#161616] shadow-[5px_5px_0_#161616] sm:shadow-[7px_7px_0_#161616] overflow-hidden grid grid-cols-1 lg:grid-cols-12 lg:min-h-[calc(100dvh-108px)]">
           {/* LEFT STAGE (8/12): BIG FEATURED STATION OR SUMMARY LIST */}
-          <section className="lg:col-span-8 xl:col-span-9 flex flex-col justify-between p-5 sm:p-8 lg:p-10 bg-white lg:border-r-[3px] border-[#161616]">
+          <section className="lg:col-span-8 xl:col-span-9 flex flex-col justify-between p-3.5 sm:p-6 lg:p-7 xl:p-9 bg-white border-b-[3px] lg:border-b-0 lg:border-r-[3px] border-[#161616]">
             {/* Top Row of Left Stage */}
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-xl sm:text-2xl font-extrabold text-[#161616]">
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-3.5 sm:mb-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-base sm:text-xl xl:text-2xl font-extrabold text-[#161616]">
                   {showSummary
                     ? 'สรุปรายชื่อผู้โชคดีทั้งหมด'
                     : isRevealing
@@ -727,24 +727,24 @@ export function DisplayPage() {
                 </span>
 
                 {showSummary ? (
-                  <span className="nb-pill bg-[#D9F99D] text-[#161616] px-3.5 py-1 text-sm">
+                  <span className="nb-pill bg-[#D9F99D] text-[#161616] px-3 py-0.5 sm:py-1 text-xs sm:text-sm">
                     ครบ {summaryList.length} สถานี
                   </span>
                 ) : isRevealing ? (
                   <>
-                    <span className="nb-pill bg-[#f7f7f2] text-[#161616] px-3.5 py-1 text-sm">
+                    <span className="nb-pill bg-[#f7f7f2] text-[#161616] px-3 py-0.5 sm:py-1 text-xs sm:text-sm">
                       สถานีที่ {currentRevealStep} / {totalInRevealRound}
                     </span>
-                    <span className="nb-pill bg-[#FEF08A] text-[#161616] px-3.5 py-1 text-sm">
-                      <Clock className="w-4 h-4" />
+                    <span className="nb-pill bg-[#FEF08A] text-[#161616] px-3 py-0.5 sm:py-1 text-xs sm:text-sm">
+                      <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       {queue.length > 0
                         ? `สถานีถัดไปใน ${secondsLeft} วิ`
                         : `สรุปรวมใน ${secondsLeft} วิ`}
                     </span>
                   </>
                 ) : (
-                  <span className="nb-pill bg-[#FEF08A] text-[#161616] px-3.5 py-1 text-sm">
-                    <Clock className="w-4 h-4" />
+                  <span className="nb-pill bg-[#FEF08A] text-[#161616] px-3 py-0.5 sm:py-1 text-xs sm:text-sm">
+                    <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     สุ่มแล้ว {pendingCount} / {expectedStationsCount} สถานี
                   </span>
                 )}
@@ -755,7 +755,7 @@ export function DisplayPage() {
                 <button
                   type="button"
                   onClick={handleCloseSummary}
-                  className="nb-btn nb-btn-primary px-4 py-2 text-sm"
+                  className="nb-btn nb-btn-primary px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm"
                 >
                   <LayoutGrid className="w-4 h-4" />
                   <span>เริ่มรอบถัดไป</span>
@@ -764,7 +764,7 @@ export function DisplayPage() {
                 <button
                   type="button"
                   onClick={handleNextWinner}
-                  className="nb-btn px-4 py-2 text-sm text-white"
+                  className="nb-btn px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm text-white"
                   style={{ backgroundColor: mainStation.color_hex }}
                 >
                   <span>{queue.length > 0 ? 'สถานีถัดไป' : 'ดูสรุปรวมทั้งหมด'}</span>
@@ -774,7 +774,7 @@ export function DisplayPage() {
                 <button
                   type="button"
                   onClick={triggerRevealNow}
-                  className="nb-btn nb-btn-primary px-4 py-2 text-sm"
+                  className="nb-btn nb-btn-primary px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm"
                 >
                   <Megaphone className="w-4 h-4" />
                   <span>เริ่มประกาศผลเลย ({pendingCount})</span>
@@ -782,26 +782,26 @@ export function DisplayPage() {
               ) : null}
             </div>
 
-            {/* BIG HERO CARD: Summary List OR Revealing Station OR 8-bit Pixel Soccer Idle Stage */}
+            {/* BIG HERO CARD: Summary List OR Revealing Station OR 8-bit Pixel Parade Idle Stage */}
             {showSummary ? (
               <div
                 key="summary-card"
-                className="animate-stage-slide-up flex-1 flex flex-col rounded-[22px] border-[3px] border-[#161616] shadow-[6px_6px_0_#161616] overflow-hidden bg-white"
+                className="animate-stage-slide-up flex-1 flex flex-col rounded-[18px] sm:rounded-[22px] border-[3px] border-[#161616] shadow-[5px_5px_0_#161616] sm:shadow-[6px_6px_0_#161616] overflow-hidden bg-white"
               >
                 {/* Upper Purple Banner for Summary */}
-                <div className="px-6 py-5 sm:py-6 flex items-center justify-center gap-4 bg-[#5b2eff] border-b-[3px] border-[#161616]">
-                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white border-[3px] border-[#161616] shadow-[3px_3px_0_#161616] flex items-center justify-center shrink-0">
-                    <Trophy className="w-6 h-6 sm:w-7 sm:h-7 text-[#5b2eff]" strokeWidth={2.3} />
+                <div className="px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-center gap-3 sm:gap-4 bg-[#5b2eff] border-b-[3px] border-[#161616]">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 xl:w-14 xl:h-14 rounded-full bg-white border-[3px] border-[#161616] shadow-[3px_3px_0_#161616] flex items-center justify-center shrink-0">
+                    <Trophy className="w-5 h-5 sm:w-6 sm:h-6 xl:w-7 xl:h-7 text-[#5b2eff]" strokeWidth={2.3} />
                   </div>
-                  <div className="inline-flex items-center gap-2 px-6 py-1.5 rounded-full bg-white border-[3px] border-[#161616] shadow-[4px_4px_0_#161616] text-xl sm:text-2xl font-extrabold text-[#161616]">
+                  <div className="inline-flex items-center gap-2 px-4 sm:px-6 py-1 sm:py-1.5 rounded-full bg-white border-[3px] border-[#161616] shadow-[3px_3px_0_#161616] sm:shadow-[4px_4px_0_#161616] text-base sm:text-xl xl:text-2xl font-extrabold text-[#161616]">
                     <span>สรุปรายชื่อผู้โชคดีทั้งหมด</span>
                   </div>
                 </div>
 
-                {/* Lower White Area: Clean Line-by-Line List */}
-                <div className="flex-1 px-6 sm:px-10 py-5 sm:py-6 flex flex-col justify-center bg-white">
+                {/* Lower White Area: Clean Responsive Line-by-Line List */}
+                <div className="flex-1 px-4 sm:px-8 xl:px-10 py-3.5 sm:py-5 flex flex-col justify-center bg-white overflow-y-auto">
                   {summaryList.length === 0 ? (
-                    <p className="text-center text-lg font-bold text-[#555555]">
+                    <p className="text-center text-base sm:text-lg font-bold text-[#555555]">
                       ยังไม่มีรายชื่อผู้โชคดีที่ประกาศในรอบนี้
                     </p>
                   ) : (
@@ -809,15 +809,15 @@ export function DisplayPage() {
                       {summaryList.map((item) => (
                         <li
                           key={item.id}
-                          className="py-3 sm:py-3.5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5"
+                          className="py-2 sm:py-2.5 xl:py-3.5 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4 xl:gap-5"
                         >
                           <span
-                            className="shrink-0 sm:w-[230px] inline-flex items-center justify-center px-4 py-1.5 rounded-full border-2 border-[#161616] shadow-[2px_2px_0_#161616] text-sm sm:text-base font-extrabold text-white"
+                            className="shrink-0 w-fit sm:w-[190px] xl:w-[230px] inline-flex items-center justify-center px-3.5 sm:px-4 py-1 sm:py-1.5 rounded-full border-2 border-[#161616] shadow-[2px_2px_0_#161616] text-xs sm:text-sm xl:text-base font-extrabold text-white"
                             style={{ backgroundColor: item.color_hex }}
                           >
                             {item.station_name}
                           </span>
-                          <span className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#161616] leading-snug break-words">
+                          <span className="text-lg sm:text-xl lg:text-2xl xl:text-3xl font-extrabold text-[#161616] leading-snug break-words">
                             {item.student_name}
                           </span>
                         </li>
@@ -829,40 +829,40 @@ export function DisplayPage() {
             ) : isRevealing ? (
               <div
                 key={`reveal-${activeWinner!.id}`}
-                className="animate-stage-slide-up flex-1 flex flex-col rounded-[22px] border-[3px] border-[#161616] shadow-[6px_6px_0_#161616] overflow-hidden bg-white"
+                className="animate-stage-slide-up flex-1 flex flex-col rounded-[18px] sm:rounded-[22px] border-[3px] border-[#161616] shadow-[5px_5px_0_#161616] sm:shadow-[6px_6px_0_#161616] overflow-hidden bg-white min-h-[340px] sm:min-h-[420px]"
               >
-                {/* Upper Colored Showcase Banner */}
+                {/* Upper Colored Showcase Banner (Fluid Responsive) */}
                 <div
-                  className="px-6 py-8 sm:py-11 flex flex-col items-center justify-center text-center border-b-[3px] border-[#161616]"
+                  className="px-4 sm:px-6 py-5 sm:py-8 xl:py-10 flex flex-col items-center justify-center text-center border-b-[3px] border-[#161616]"
                   style={{ backgroundColor: mainStation.color_hex }}
                 >
-                  <div className="flex items-center justify-center mb-5">
-                    <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-white border-[3px] border-[#161616] shadow-[5px_5px_0_#161616] flex items-center justify-center">
+                  <div className="flex items-center justify-center mb-3 sm:mb-4 xl:mb-5">
+                    <div className="w-16 h-16 sm:w-22 sm:h-22 lg:w-24 lg:h-24 xl:w-28 xl:h-28 rounded-full bg-white border-[3px] border-[#161616] shadow-[4px_4px_0_#161616] sm:shadow-[5px_5px_0_#161616] flex items-center justify-center">
                       <Trophy
-                        className="w-12 h-12 sm:w-14 sm:h-14"
+                        className="w-8 h-8 sm:w-11 sm:h-11 xl:w-14 xl:h-14"
                         style={{ color: mainStation.color_hex }}
                         strokeWidth={2.2}
                       />
                     </div>
                   </div>
 
-                  <div className="inline-flex items-center gap-2.5 px-7 py-2 rounded-full bg-white border-[3px] border-[#161616] shadow-[4px_4px_0_#161616] text-xl sm:text-3xl font-extrabold text-[#161616]">
+                  <div className="inline-flex items-center gap-2 px-5 sm:px-7 py-1.5 sm:py-2 rounded-full bg-white border-[3px] border-[#161616] shadow-[3px_3px_0_#161616] sm:shadow-[4px_4px_0_#161616] text-[clamp(1.1rem,2.4vw,2rem)] font-extrabold text-[#161616]">
                     <span>{mainStation.name}</span>
                   </div>
                 </div>
 
-                {/* Lower White Content Area */}
-                <div className="flex-1 px-6 sm:px-10 py-8 sm:py-10 flex flex-col items-center justify-center text-center bg-white">
-                  <p className="text-lg sm:text-2xl font-bold text-[#555555] mb-3">
+                {/* Lower White Content Area (Fluid Typography for Phone -> 4K TV) */}
+                <div className="flex-1 px-4 sm:px-8 lg:px-10 py-6 sm:py-8 xl:py-10 flex flex-col items-center justify-center text-center bg-white">
+                  <p className="text-[clamp(0.95rem,1.7vw,1.5rem)] font-bold text-[#555555] mb-2 sm:mb-3">
                     ขอแสดงความยินดีกับผู้โชคดี
                   </p>
-                  <h2 className="text-4xl sm:text-6xl xl:text-[78px] font-extrabold text-[#161616] tracking-tight leading-tight break-words max-w-full">
+                  <h2 className="text-[clamp(1.85rem,4.6vw,4.75rem)] font-extrabold text-[#161616] tracking-tight leading-[1.15] break-words max-w-full">
                     {activeWinner!.student_name}
                   </h2>
                 </div>
 
                 {/* 20s Progress Bar */}
-                <div className="h-4 w-full bg-[#f7f7f2] border-t-2 border-[#161616] overflow-hidden">
+                <div className="h-3.5 sm:h-4 w-full bg-[#f7f7f2] border-t-2 border-[#161616] overflow-hidden">
                   <div
                     key={`bar-${activeWinner!.id}`}
                     className="h-full w-full origin-left"
@@ -881,7 +881,7 @@ export function DisplayPage() {
             )}
 
             {/* Bottom Pagination Dots (7 stations) */}
-            <div className="mt-5 flex items-center justify-center gap-2.5">
+            <div className="mt-3.5 sm:mt-5 flex items-center justify-center gap-2 sm:gap-2.5">
               {stations.map((s) => {
                 const isCurrent = isRevealing && s.id === mainStation.id;
                 const isDone = showSummary
@@ -893,12 +893,12 @@ export function DisplayPage() {
                   <span
                     key={s.id}
                     title={s.name}
-                    className={`h-3.5 rounded-full border-2 border-[#161616] transition-all duration-300 ${
+                    className={`h-3 sm:h-3.5 rounded-full border-2 border-[#161616] transition-all duration-300 ${
                       isCurrent
-                        ? 'w-10 bg-[#161616]'
+                        ? 'w-8 sm:w-10 bg-[#161616]'
                         : isDone
-                        ? 'w-3.5 bg-[#06c755]'
-                        : 'w-3.5 bg-white'
+                        ? 'w-3 sm:w-3.5 bg-[#06c755]'
+                        : 'w-3 sm:w-3.5 bg-white'
                     }`}
                   />
                 );
@@ -907,10 +907,10 @@ export function DisplayPage() {
           </section>
 
           {/* RIGHT SIDEBAR (4/12): LIME NEO-BRUTALIST QUEUE STACK */}
-          <aside className="lg:col-span-4 xl:col-span-3 flex flex-col justify-between p-5 sm:p-6 bg-[#D9F99D]">
-            <div className="flex flex-col gap-3.5">
+          <aside className="lg:col-span-4 xl:col-span-3 flex flex-col justify-between p-4 sm:p-5 xl:p-6 bg-[#D9F99D]">
+            <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-lg font-extrabold text-[#161616]">
+                <h3 className="text-base sm:text-lg font-extrabold text-[#161616]">
                   {isRevealing ? `คิวประกาศถัดไป (${queue.length})` : 'สถานีทั้งหมด (7 ชั้น)'}
                 </h3>
                 <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-white border-2 border-[#161616]">
@@ -918,12 +918,12 @@ export function DisplayPage() {
                 </span>
               </div>
 
-              {/* Queue Cards Stack */}
+              {/* Queue Cards Stack (2-col on tablet sm-md, 1-col on phone & desktop sidebar) */}
               {isRevealing ? (
                 queue.length === 0 ? (
                   <div
                     key="revealing-last"
-                    className="bg-white rounded-[16px] border-2 border-[#161616] shadow-[4px_4px_0_#161616] p-5 text-center flex flex-col items-center gap-2.5 my-2"
+                    className="bg-white rounded-[16px] border-2 border-[#161616] shadow-[4px_4px_0_#161616] p-4 sm:p-5 text-center flex flex-col items-center gap-2.5 my-1"
                   >
                     <div className="w-11 h-11 rounded-[12px] bg-[#5b2eff] border-2 border-[#161616] text-white flex items-center justify-center">
                       <Sparkles className="w-5 h-5" />
@@ -936,11 +936,14 @@ export function DisplayPage() {
                     </p>
                   </div>
                 ) : (
-                  <div key="revealing-queue" className="flex flex-col gap-3">
+                  <div
+                    key="revealing-queue"
+                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5 sm:gap-3"
+                  >
                     {queue.map((item, idx) => (
                       <div
                         key={`q-${item.id}`}
-                        className={`rounded-[16px] border-2 border-[#161616] shadow-[4px_4px_0_#161616] px-4 py-3.5 flex items-center justify-between gap-2 ${
+                        className={`rounded-[14px] sm:rounded-[16px] border-2 border-[#161616] shadow-[3px_3px_0_#161616] sm:shadow-[4px_4px_0_#161616] px-3.5 py-3 flex items-center justify-between gap-2 ${
                           idx === 0 ? 'bg-white' : 'bg-white/85'
                         }`}
                       >
@@ -956,7 +959,7 @@ export function DisplayPage() {
                             <p className="text-sm font-extrabold text-[#161616] truncate">
                               {item.station_name}
                             </p>
-                            <p className="text-xs font-semibold text-[#555555]">
+                            <p className="text-xs font-semibold text-[#555555] truncate">
                               {idx === 0 ? 'กำลังจะเลื่อนขึ้นจอใหญ่ถัดไป' : 'รอประกาศผล...'}
                             </p>
                           </div>
@@ -967,7 +970,10 @@ export function DisplayPage() {
                   </div>
                 )
               ) : (
-                <div key="idle-stations" className="flex flex-col gap-2">
+                <div
+                  key="idle-stations"
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2"
+                >
                   {sidebarIdleStations.map((s) => {
                     const stat = stationStats[s.id];
                     const spinning = Boolean(spinningStations[s.id]);
